@@ -1,0 +1,178 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>林知远 - 前端开发工程师</title>
+<style>
+:root{--accent:#2456be;--ink:#172842;--muted:#52627a}
+*{box-sizing:border-box}
+body{margin:0;color:var(--ink);font:14px/1.65 Arial,"PingFang SC","Microsoft YaHei","Noto Sans CJK SC",sans-serif;background:#eef1f6}
+nav,.controls,button,.brand,.colors{display:flex;align-items:center}
+nav{background:white;border-bottom:1px solid #dce2ec;justify-content:space-between;padding:13px 4vw;position:sticky;top:0;z-index:1;gap:12px;flex-wrap:wrap}
+.brand{font-weight:700;font-size:18px;gap:10px}
+.brand svg{color:var(--accent)}
+.controls{gap:10px;flex-wrap:wrap}
+button{font:inherit;font-weight:500;cursor:pointer;border:1px solid #dae0e9;background:white;color:inherit;padding:7px 14px;gap:7px;border-radius:8px}
+button:hover{background:#edf2fa}
+button svg{width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linejoin:round;stroke-linecap:round}
+#pdf{background:var(--accent);color:white;border-color:transparent}
+#pdf:hover{filter:brightness(.9)}
+.colors{gap:12px;margin-right:12px}
+.colors button{background:var(--color);width:18px;height:18px;padding:0;border:0;border-radius:50%}
+.colors [aria-pressed=true]{outline:1.5px solid var(--color);outline-offset:3px}
+.hint{margin:20px auto 12px;color:var(--muted);font-size:13px;text-align:center}
+main{background:white;margin:0 auto 40px;width:210mm;min-height:297mm;padding:14mm 15mm;box-shadow:0 4px 22px #23395913;overflow-wrap:anywhere}
+header{position:relative;border-bottom:2px solid var(--ink);padding-bottom:19px}
+h1,h2,h3,p,ul{margin:0}
+h1{font-size:40px;letter-spacing:.12em;line-height:1.25}
+.role{font-size:18px;font-weight:bold;color:var(--accent);margin:6px 0 15px}
+.art{position:absolute;right:0;top:0;color:var(--accent);width:128px}
+h1,.role{max-width:76%}
+.contact{display:flex;flex-wrap:wrap;gap:5px 22px;font-size:13px}
+.contact span{display:flex;align-items:center;gap:6px;min-width:0}
+.contact svg{width:15px;height:15px;flex:none;stroke:var(--accent);fill:none;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+section{margin-top:23px}
+h2{font-size:17px;display:flex;align-items:center;gap:11px;letter-spacing:.06em;margin-bottom:10px;color:var(--accent);break-after:avoid}
+h2:after{content:"";height:1px;background:#d6dee9;flex:1}
+small{font:600 11px Arial;letter-spacing:.14em}
+.row{display:flex;justify-content:space-between;align-items:baseline;gap:12px;break-after:avoid}
+h3{font-size:15.5px}
+time{color:var(--muted);font-size:13px;font-variant-numeric:tabular-nums;flex:none}
+p,li{color:#34435a}
+ul{padding-left:19px;margin-top:5px}
+li+li{margin-top:3px}
+li::marker{color:var(--accent)}
+article+article{margin-top:15px}
+article,li{break-inside:avoid}
+.skills{display:grid;grid-template-columns:auto 1fr;gap:6px 22px}
+[contenteditable]{outline:none;white-space:pre-wrap}
+[contenteditable]:hover,[contenteditable]:focus{background:#eef4ff;box-shadow:0 0 0 3px #eef4ff;border-radius:2px}
+@media screen and (max-width:810px){
+nav{position:static;justify-content:center}
+.controls{justify-content:center;gap:6px}
+button{font-size:12px;padding:7px}
+.colors{margin:5px}
+main{width:100%;padding:6vw;min-height:0}
+.art{width:20%}
+.row{flex-wrap:wrap;gap:2px 12px}
+h1{font-size:32px}
+}
+@page{size:A4 portrait;margin:14mm 15mm}
+@media print{
+body,main{margin:0;padding:0;background:white;box-shadow:none;width:auto;min-height:0;print-color-adjust:exact;-webkit-print-color-adjust:exact}
+nav,.hint{display:none}
+[contenteditable]{background:none!important;box-shadow:none!important}
+}
+</style>
+</head>
+<body>
+<nav>
+<div class="brand"><svg width="30" height="32" viewBox="0 0 30 32" fill="none" aria-hidden="true"><rect x="1" y="5" width="22" height="26" rx="4" fill="currentColor" opacity=".2"/><rect x="6" y="1" width="23" height="27" rx="4" fill="currentColor"/><path d="M12 9h11M12 14h11M12 19h6" stroke="white" stroke-width="2"/></svg>简历工坊</div>
+<div class="controls">
+<div class="colors" aria-label="主题色">
+<button style="--color:#2456be" aria-label="钴蓝" aria-pressed="true"></button>
+<button style="--color:#087467" aria-label="松绿" aria-pressed="false"></button>
+<button style="--color:#a3442c" aria-label="陶红" aria-pressed="false"></button>
+</div>
+<button id="save"><svg viewBox="0 0 24 24"><path d="M4 3h13l4 4v14H3V3zM8 3v6h8V3M7 21v-8h10v8"/></svg>保存网页</button>
+<button id="pdf"><svg viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 15v6h16v-6"/></svg>导出 PDF</button>
+</div>
+</nav>
+<div class="hint">A4　·　点击文字即可编辑，离开前请保存网页</div>
+<main>
+<header>
+<svg class="art" viewBox="0 0 128 76" aria-hidden="true">
+<defs><pattern id="lines" width="5" height="5" patternUnits="userSpaceOnUse" patternTransform="rotate(35)"><path d="M0 0V5" stroke="currentColor" stroke-width="2"/></pattern></defs>
+<circle cx="91" cy="28" r="27" fill="url(#lines)"/>
+<path d="M0 73 46 19 92 73Z" fill="currentColor" opacity=".14"/>
+<path d="M23 73 63 27 103 73Z" fill="currentColor"/>
+<path d="M52 73 90 38 127 73Z" fill="#172842"/>
+</svg>
+<h1>林知远</h1>
+<div class="role">前端开发工程师</div>
+<div class="contact">
+<span><svg viewBox="0 0 24 24"><path d="M20 10c0 6-8 12-8 12S4 16 4 10a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="3"/></svg><label>上海</label></span>
+<span><svg viewBox="0 0 24 24"><path d="M3 4q0-2 5-1l2 6-3 2q2 4 6 6l2-3 6 2q1 5-1 5A17 17 0 0 1 3 4Z"/></svg><label>138 0000 0000</label></span>
+<span><svg viewBox="0 0 24 24"><rect x="2" y="4" width="20" height="16" rx="3"/><path d="m3 6 9 7 9-7"/></svg><label>zhiyuan@example.com</label></span>
+<span><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><ellipse cx="12" cy="12" rx="4" ry="10"/><path d="M2 12h20"/></svg><label>zhiyuan.example.com</label></span>
+</div>
+</header>
+<section>
+<h2><span>个人简介</span><small>PROFILE</small></h2>
+<p>专注于企业协作工具和数据可视化，负责过从原型到上线的完整开发流程。擅长用性能分析定位交互瓶颈，也喜欢把反复出现的业务需求整理成可复用的组件。</p>
+</section>
+<section>
+<h2><span>工作经历</span><small>EXPERIENCE</small></h2>
+<article>
+<div class="row"><h3>云帆协作科技　·　前端开发工程师</h3><time>2023.07 — 至今</time></div>
+<ul>
+<li>负责团队任务看板的设计与开发，支持拖拽排序、批量分配和多条件筛选。</li>
+<li>通过虚拟列表和分批渲染，将千条任务看板的首次可交互时间从 3.2 秒缩短至 1.4 秒。</li>
+<li>与设计师共同维护组件库，统一表单校验和错误提示，供 4 个业务团队使用。</li>
+</ul>
+</article>
+<article>
+<div class="row"><h3>南岸数字工作室　·　前端开发实习生</h3><time>2022.06 — 2022.12</time></div>
+<ul>
+<li>开发电商运营后台的订单与库存页面，为高频操作增加快捷键和批量处理功能。</li>
+<li>为下单、取消和退款流程编写端到端测试，将回归检查接入持续集成流程。</li>
+</ul>
+</article>
+</section>
+<section>
+<h2><span>项目经历</span><small>PROJECTS</small></h2>
+<article>
+<div class="row"><h3>潮汐数据看板　·　独立开发</h3><time>2024.03 — 2024.06</time></div>
+<ul>
+<li>使用 React、TypeScript 和 ECharts 构建交互式报表，支持图表联动和自定义时间区间。</li>
+<li>将数据聚合移至 Web Worker，减少大文件导入时的页面卡顿。</li>
+</ul>
+</article>
+<article>
+<div class="row"><h3>拾页阅读器　·　前端负责人</h3><time>2023.09 — 2023.12</time></div>
+<ul>
+<li>用 IndexedDB 保存阅读进度和批注，支持离线阅读与全文检索。</li>
+<li>为目录和阅读区补充键盘导航，支持自定义字号、行距和配色。</li>
+</ul>
+</article>
+</section>
+<section>
+<h2><span>专业技能</span><small>SKILLS</small></h2>
+<div class="skills">
+<strong>前端开发</strong><p>TypeScript、React、Vue 3、HTML5、CSS Grid、响应式布局</p>
+<strong>工程与测试</strong><p>Vite、Node.js、Vitest、Playwright、Git、持续集成</p>
+</div>
+</section>
+<section>
+<h2><span>教育背景</span><small>EDUCATION</small></h2>
+<div class="row"><h3>江海大学　·　计算机科学与技术　·　本科</h3><time>2019.09 — 2023.06</time></div>
+</section>
+</main>
+<script>
+for (const field of document.querySelectorAll('main :is(h1,.role,label,h2 span,small,h3,time,p,li,strong)')) {
+  field.contentEditable = 'plaintext-only'
+}
+const colors = document.querySelectorAll('.colors button')
+for (const button of colors) {
+  button.onclick = () => {
+    document.documentElement.style.setProperty('--accent', button.style.getPropertyValue('--color'))
+    for (const option of colors) option.setAttribute('aria-pressed', String(option === button))
+  }
+}
+function updateTitle() {
+  document.title = ['h1','.role'].map(s => document.querySelector(s).innerText.trim()).filter(Boolean).join(' - ') || '个人简历'
+}
+document.querySelector('main').oninput = updateTitle
+document.querySelector('#pdf').onclick = () => window.print()
+document.querySelector('#save').onclick = () => {
+  const link = document.createElement('a')
+  const html = '<!doctype html>\n' + document.documentElement.outerHTML
+  link.href = URL.createObjectURL(new Blob([html], {type:'text/html;charset=utf-8'}))
+  link.download = document.title + '.html'
+  link.click()
+  setTimeout(() => URL.revokeObjectURL(link.href), 30000)
+}
+</script>
+</body>
+</html>
