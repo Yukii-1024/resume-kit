@@ -1,9 +1,11 @@
-import { spawn, spawnSync } from 'node:child_process'
-import { mkdtemp, rm, realpath, writeFile, access } from 'node:fs/promises'
+import { spawn, spawnSync, type ChildProcess } from 'node:child_process'
+import { mkdtemp, rm, realpath, writeFile, access, rename } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
-import { resolve, join, extname } from 'node:path'
+import { resolve, join, extname, dirname } from 'node:path'
 import { pathToFileURL } from 'node:url'
+import { Readable, Writable } from 'node:stream'
 import { once } from 'node:events'
+import { createInterface } from 'node:readline'
 
 const [input = 'index.html', output = 'resume.pdf'] = process.argv.slice(2)
 
@@ -13,7 +15,7 @@ async function findChrome() {
     '/opt/google/chrome/chrome', '/usr/bin/google-chrome-stable',
     '/usr/bin/google-chrome', '/usr/bin/chromium', '/usr/bin/chromium-browser',
     '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome',
-    ...[process.env.PROGRAMFILES, process.env.LOCALAPPDATA].filter(Boolean)
+    ...[process.env.PROGRAMFILES, process.env.LOCALAPPDATA].filter(root => root !== undefined)
       .map(root => join(root, 'Google/Chrome/Application/chrome.exe'))
   ]
   for (const path of candidates) {
@@ -22,24 +24,54 @@ async function findChrome() {
   throw new Error('找不到 Chrome 或 Chromium，请设置 CHROME_PATH 指向浏览器程序。')
 }
 
+type Results = {
+  'Target.createTarget': { targetId: string }
+  'Target.attachToTarget': { sessionId: string }
+  'Emulation.setEmulatedMedia': Record<string, never>
+  'Page.addScriptToEvaluateOnNewDocument': { identifier: string }
+  'Page.navigate': { errorText?: string }
+  'Runtime.evaluate': {
+    result: { value?: unknown }
+    exceptionDetails?: { exception?: { description?: string } }
+  }
+  'Page.printToPDF': { data: string }
+}
+
+type ResponseFrame = {
+  id?: number
+  result?: unknown
+  error?: { message: string }
+}
+
+type Params = Record<string, unknown>
+
 // Chrome DevTools Protocol over anonymous pipes. Frames end with a NUL byte.
-function connect(child) {
-  const pending = new Map()
-  let sequence = 0, buffer = '', failure
-  function stop(error) {
+function connect(child: ChildProcess) {
+  const [, , , writer, reader] = child.stdio
+  if (!(writer instanceof Writable) || !(reader instanceof Readable)) {
+    throw new Error('无法建立浏览器通信管道。')
+  }
+  const pending = new Map<number, {
+    resolve: (value: unknown) => void
+    reject: (error: Error) => void
+  }>()
+  let sequence = 0, buffer = ''
+  let failure: Error | undefined
+  function stop(error: Error) {
     failure = error
     for (const task of pending.values()) task.reject(error)
     pending.clear()
   }
   child.on('error', stop)
   child.on('exit', () => stop(new Error('浏览器提前退出，请检查浏览器日志。')))
-  child.stdio[3].on('error', stop)
-  child.stdio[4].on('error', stop)
-  child.stdio[4].setEncoding('utf8').on('data', chunk => {
+  writer.on('error', stop)
+  reader.on('error', stop)
+  reader.setEncoding('utf8').on('data', (chunk: string) => {
     const frames = (buffer + chunk).split('\0')
-    buffer = frames.pop()
+    buffer = frames.pop() ?? ''
     for (const frame of frames) {
-      const message = JSON.parse(frame)
+      const message: ResponseFrame = JSON.parse(frame)
+      if (message.id === undefined) continue
       const task = pending.get(message.id)
       if (!task) continue
       pending.delete(message.id)
@@ -47,19 +79,20 @@ function connect(child) {
       else task.resolve(message.result)
     }
   })
-  return (method, params = {}, sessionId) => new Promise((resolve, reject) => {
-    if (failure) return reject(failure)
-    const id = ++sequence
-    pending.set(id, {resolve, reject})
-    child.stdio[3].write(JSON.stringify({id, method, params, sessionId}) + '\0')
-  })
+  return <M extends keyof Results>(method: M, params: Params, sessionId?: string) =>
+    new Promise<Results[M]>((resolve, reject) => {
+      if (failure) return reject(failure)
+      const id = ++sequence
+      pending.set(id, { resolve: value => resolve(value as Results[M]), reject })
+      writer.write(JSON.stringify({id, method, params, sessionId}) + '\0')
+    })
 }
 
-async function render(child, url) {
+async function render(child: ChildProcess, url: string): Promise<Buffer> {
   const send = connect(child)
   const {targetId} = await send('Target.createTarget', {url:'about:blank'})
   const {sessionId} = await send('Target.attachToTarget', {targetId, flatten:true})
-  const page = (method, params) => send(method, params, sessionId)
+  const page = <M extends keyof Results>(method: M, params: Params) => send(method, params, sessionId)
   await page('Emulation.setEmulatedMedia', {media:'print'})
   await page('Page.addScriptToEvaluateOnNewDocument', {source:`
     window.__resumeLoaded = new Promise(resolve => addEventListener('load', () => resolve(true), {once:true}))
@@ -96,12 +129,23 @@ async function render(child, url) {
 async function main() {
   const file = await realpath(input)
   if (!/\.html?$/i.test(file) || extname(output).toLowerCase() !== '.pdf')
-    throw new Error('用法：node export.mjs 输入.html 输出.pdf')
+    throw new Error('用法：node export.ts 输入.html 输出.pdf')
   const chrome = await findChrome()
   const profile = await mkdtemp(join(tmpdir(), 'resume-'))
   const child = spawn(chrome, ['--headless','--no-first-run','--disable-background-networking',
     '--remote-debugging-pipe','--user-data-dir=' + profile,'about:blank'],
-    {stdio:['ignore','ignore','inherit','pipe','pipe']})
+    {stdio:['ignore','ignore','pipe','pipe','pipe']})
+  // Only defer the known desktop probes. Preserve other Chrome diagnostics.
+  const startupLogs: string[] = []
+  const portalProbe = /dbus\/object_proxy\.cc:\d+\].*\/org\/freedesktop\/portal\/desktop: .*No such interface [“"']org\.freedesktop\.portal\.(Inhibit|Settings|Secret)[”"']/
+  const channelNotice = /WARNING:chrome\/app\/chrome_main_linux\.cc:\d+\] Read channel .* from .*\/CHROME_VERSION_EXTRA$/
+  if (child.stderr) {
+    createInterface({input:child.stderr}).on('line', line => {
+      if (portalProbe.test(line) || channelNotice.test(line)) startupLogs.push(line)
+      else console.error(line)
+    })
+  }
+  let exported = false
   const closed = once(child, 'close').catch(() => {})
   const timer = setTimeout(() => child.kill('SIGKILL'), 45000)
   try {
@@ -111,23 +155,36 @@ async function main() {
     const info = spawnSync('pdfinfo', ['-f','1','-l','999999',preview], {
       timeout:5000, encoding:'utf8', env:{...process.env, LC_ALL:'C'}
     })
-    const boxes = info.error?.code === 'ENOENT'
+    const missingPdfInfo = info.error && 'code' in info.error && info.error.code === 'ENOENT'
+    const boxes = missingPdfInfo
       ? [...pdf.toString('latin1').matchAll(/\/MediaBox\s*\[\s*0\s+0\s+([\d.]+)\s+([\d.]+)/g)]
       : [...(info.stdout || '').matchAll(/Page\s+\d+\s+size:\s+([\d.]+) x ([\d.]+) pts/g)]
-    if (!boxes.length && info.error?.code === 'ENOENT')
+    if (!boxes.length && missingPdfInfo)
       throw new Error('请安装 Poppler 的 pdfinfo 以检查此 PDF 的纸张尺寸。')
-    if (!boxes.length || boxes.some(([,w,h]) => Math.abs(w-595.28)>2 || Math.abs(h-841.89)>2))
+    if (!boxes.length || boxes.some(([,w,h]) => Math.abs(Number(w)-595.28)>2 || Math.abs(Number(h)-841.89)>2))
       throw new Error('无法确认 PDF 为 A4 纵向，未写入文件。')
-    await writeFile(output, pdf, {flag:'wx'})
+    // Stage on the same filesystem so the final rename is atomic.
+    const staging = await mkdtemp(join(dirname(output), '.resume-'))
+    try {
+      const next = join(staging, 'resume.pdf')
+      await writeFile(next, pdf)
+      await rename(next, output)
+    } finally {
+      await rm(staging, {recursive:true, force:true})
+    }
+    exported = true
     console.log(`已生成 ${resolve(output)}（A4，${boxes.length} 页）`)
   } finally {
     child.kill()
     await closed
+    if (!exported || process.env.CHROME_DEBUG === '1') {
+      for (const line of startupLogs) console.error(line)
+    }
     clearTimeout(timer)
     await rm(profile, {recursive:true, force:true})
   }
 }
-main().catch(error => {
-  console.error(error.code === 'EEXIST' ? '输出文件已存在，请换一个文件名。' : error.message)
+main().catch((error: unknown) => {
+  console.error(error instanceof Error ? error.message : error)
   process.exitCode = 1
 })

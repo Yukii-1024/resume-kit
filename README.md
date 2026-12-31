@@ -1,24 +1,36 @@
-# 简历工坊
+# A4 简历模板
 
-## 浏览器编辑
+[![设计来源 suzmii/resume-template](https://img.shields.io/badge/Design%20from-suzmii%2Fresume--template-5a67d8?logo=github)](https://github.com/suzmii/resume-template)
 
-1. 用桌面版 Chrome 或 Chromium 打开 `index.html`。模板中的姓名、学校、工作经历和指标均为虚构示例，请替换后再使用。
-2. 点击简历文字直接编辑，用顶部色点更换主题。点击「保存网页」下载可再次编辑的 HTML 副本。关闭或刷新前请保存，原文件不会自动更新。
-3. 点击「导出 PDF」，在打印窗口中选择「另存为 PDF」、A4、纵向、100% 缩放，关闭页眉和页脚，检查分页后保存。
+简历排版参考了 [suzmii/resume-template](https://github.com/suzmii/resume-template)，方格纸背景沿用该项目的 [paper-background.png](https://github.com/suzmii/resume-template/blob/996dad94fbf7a77db2ffa4ba206617856dd63a88/assets/styles/paper-background.png)。
 
-模板内嵌 CSS、脚本和 SVG，可离线编辑。打印时隐藏工具栏，上下边距 14 mm，左右边距 15 mm。长内容可以跨页，屏幕预览不显示分页线。要增加经历或条目，可在 HTML 源码中复制对应的 `article` 或 `li`。
+直接编辑 `index.html` 中的示例内容，在 `style.css` 中调整配色、排版和打印边距。保留同目录的 `assets/paper-background.png` 方格纸背景和照片文件，用浏览器打开 `index.html` 即可预览。模板是纯 HTML 和 CSS，不包含 JavaScript。
 
-## 命令行导出
+## 个人照片
 
-在项目目录中使用 Node.js 和本机 Chrome 或 Chromium，无需安装 npm 包。
+将照片放在 `index.html` 同一目录，把 `src="photo-placeholder.svg"` 改为实际文件名，例如 `src="photo.jpg"`。右上角照片的打印尺寸为 25 × 35 mm，图片会等比裁切。无需照片时删除整行 `<img class="photo" ...>`。
+
+## 生成 PDF
+
+在项目根目录执行
 
 ```sh
-node export.mjs
-node export.mjs "我的简历.html" "我的简历.pdf"
+make run
 ```
 
-第一条命令读取磁盘上的 `index.html`，写入 `resume.pdf`。第二条可用于已保存的副本或其他本地 HTML。若目标已存在，请另选文件名。找不到浏览器时可用环境变量 `CHROME_PATH` 指定可执行文件路径。
+每次运行都会重新渲染模板。首次生成 `resume.pdf`，之后在新 PDF 通过 A4 尺寸检查后替换旧文件。内容超过一页时自动分页。
 
-脚本通过浏览器打印页面，等待页面加载、图片解码和字体就绪，浏览器超时为 45 秒。自定义页面请使用可信的本地 HTML，保留相对路径引用的样式、字体和图片。异步请求后才生成的内容可能来不及打印。可在 `@media print` 内隐藏不需要导出的控件。
+## 运行环境
 
-脚本优先调用 Poppler 的 `pdfinfo` 核对每页尺寸。没有该命令时尝试读取 PDF 中直接可见的 MediaBox 字段，无法确认时会提示安装。排版与本机字体有关，请以最终打印预览为准。
+- Make、支持直接运行 TypeScript 的 Node.js（本机测试版本为 26.15.1）和 Chrome 或 Chromium。无需安装 npm 包。
+- 可设置环境变量 `CHROME_PATH` 指定浏览器可执行文件。
+- 转换器优先使用 Poppler 的 `pdfinfo` 检查纸张尺寸。未安装时尝试读取 PDF 中的 MediaBox，无法确认时会提示安装。
+
+也可以直接运行转换器，指定输入和输出文件。已有的目标 PDF 将被更新。
+
+```sh
+node export.ts index.html resume.pdf
+```
+
+
+导出成功时，转换器会省略 Chrome 的版本通道提示和桌面门户 Inhibit、Settings、Secret 接口缺失的日志。导出失败时会显示这些日志，也可以运行 `CHROME_DEBUG=1 make run` 查看。
